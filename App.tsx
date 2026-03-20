@@ -6,11 +6,9 @@ import { generateCaptionsFromVideo } from './services/geminiService';
 import { extractAudioFromVideo } from './services/audioUtils';
 import ProjectSpecs from './components/ProjectSpecs';
 import ProcessingChart from './components/ProcessingChart';
-import ThumbnailEditor from './components/ThumbnailEditor';
 import SeoGenerator from './components/SeoGenerator';
 import SocialPublisher from './components/SocialPublisher';
 import ApiKeySelector from './components/ApiKeySelector';
-import ImageTemplateEditor from './components/ImageTemplateEditor';
 import lottie from 'lottie-web';
 
 // --- ANIMATION UTILS ---
@@ -79,8 +77,6 @@ const App: React.FC = () => {
     return localStorage.getItem('createrin_api_key');
   });
 
-  // App Mode
-  const [appMode, setAppMode] = useState<'VIDEO' | 'IMAGE'>('VIDEO');
   const [activeFeature, setActiveFeature] = useState<string | null>(null);
 
   // Video & Process States
@@ -96,7 +92,6 @@ const App: React.FC = () => {
   // UI Tabs & Modals
   const [activeTab, setActiveTab] = useState<'PRESETS' | 'DESIGN'>('PRESETS');
   const [filterCategory, setFilterCategory] = useState<string>('ALL');
-  const [isThumbnailEditorOpen, setIsThumbnailEditorOpen] = useState(false);
   const [isSeoModalOpen, setIsSeoModalOpen] = useState(false);
   const [isPublisherOpen, setIsPublisherOpen] = useState(false);
 
@@ -430,7 +425,167 @@ const App: React.FC = () => {
       const anchorY = canvas.height * (finalVPos / 100);
       const anchorX = canvas.width * (finalHPos / 100);
 
-      if (currentStyle === CaptionStyle.TRENDING && activeCaption.text) {
+      if (currentStyle === CaptionStyle.INSTAGRAM_TEMPLATE && activeCaption.text) {
+        const elapsed = renderTime - activeCaption.startTime;
+        const duration = activeCaption.endTime - activeCaption.startTime;
+        const progress = Math.min(elapsed / duration, 1);
+        
+        const words = activeCaption.text.trim().split(/\s+/);
+        const totalWords = words.length;
+        
+        const activeWordIndex = Math.floor(progress * totalWords);
+
+        let baseFontSize = 90 * scaleFactor;
+        
+        // Distribute words into up to 3 lines
+        const lines: { words: string[], lineIndex: number }[] = [];
+        if (totalWords === 1) {
+          lines.push({ words: [words[0]], lineIndex: 1 }); // Middle line
+        } else if (totalWords === 2) {
+          lines.push({ words: [words[0]], lineIndex: 0 }); // Top line
+          lines.push({ words: [words[1]], lineIndex: 1 }); // Middle line
+        } else if (totalWords === 3) {
+          lines.push({ words: [words[0]], lineIndex: 0 });
+          lines.push({ words: [words[1]], lineIndex: 1 });
+          lines.push({ words: [words[2]], lineIndex: 2 });
+        } else if (totalWords === 4) {
+          lines.push({ words: [words[0], words[1]], lineIndex: 0 });
+          lines.push({ words: [words[2]], lineIndex: 1 });
+          lines.push({ words: [words[3]], lineIndex: 2 });
+        } else if (totalWords === 5) {
+          lines.push({ words: [words[0], words[1]], lineIndex: 0 });
+          lines.push({ words: [words[2], words[3]], lineIndex: 1 });
+          lines.push({ words: [words[4]], lineIndex: 2 });
+        } else {
+          // 6 or more
+          const l1Count = Math.ceil(totalWords / 3);
+          const l2Count = Math.ceil((totalWords - l1Count) / 2);
+          lines.push({ words: words.slice(0, l1Count), lineIndex: 0 });
+          lines.push({ words: words.slice(l1Count, l1Count + l2Count), lineIndex: 1 });
+          lines.push({ words: words.slice(l1Count + l2Count), lineIndex: 2 });
+        }
+
+        // Line styles based on vibrant thick colors
+        const lineStyles = [
+          { sizeMult: 0.7, font: 'italic 800', defaultColor: '#FFDE00', stroke: '#000000', strokeWidth: 8, shadow: '#000000', shadowDepth: 6 }, // Top (Vibrant Yellow)
+          { sizeMult: 1.3, font: '900', defaultColor: '#1E4DFF', stroke: '#FFFFFF', strokeWidth: 10, shadow: '#000000', shadowDepth: 8 }, // Middle (Vibrant Blue)
+          { sizeMult: 0.8, font: 'italic 900', defaultColor: '#FF2B2B', stroke: '#FFFFFF', strokeWidth: 8, shadow: '#000000', shadowDepth: 6 }  // Bottom (Vibrant Red)
+        ];
+
+        // First pass: calculate max width to scale down if necessary
+        let maxLineWidth = 0;
+        lines.forEach(line => {
+          const style = lineStyles[line.lineIndex];
+          ctx.font = `${style.font} ${baseFontSize * style.sizeMult}px Montserrat, sans-serif`;
+          let lineWidth = 0;
+          line.words.forEach(w => {
+            lineWidth += ctx.measureText(w.toUpperCase() + " ").width;
+          });
+          if (lineWidth > maxLineWidth) maxLineWidth = lineWidth;
+        });
+
+        const maxWidth = canvas.width * 0.85; // 85% of screen width
+        if (maxLineWidth > maxWidth) {
+          const fitScale = maxWidth / maxLineWidth;
+          baseFontSize *= fitScale; // Scale down base font size
+        }
+
+        // Second pass: calculate actual metrics with fitted font size
+        let totalHeight = 0;
+        const lineMetrics = lines.map(line => {
+          const style = lineStyles[line.lineIndex];
+          const fontSize = baseFontSize * style.sizeMult;
+          ctx.font = `${style.font} ${fontSize}px Montserrat, sans-serif`;
+          
+          let lineWidth = 0;
+          const wordWidths = line.words.map(w => {
+            const wWidth = ctx.measureText(w.toUpperCase() + " ").width;
+            lineWidth += wWidth;
+            return wWidth;
+          });
+          
+          const lineHeight = fontSize * 1.1;
+          totalHeight += lineHeight;
+          
+          return { width: lineWidth, height: lineHeight, wordWidths, fontSize };
+        });
+
+        let startY = anchorY - (totalHeight / 2);
+        let globalWordIndex = 0;
+
+        lines.forEach((line, lIdx) => {
+          const style = lineStyles[line.lineIndex];
+          const metrics = lineMetrics[lIdx];
+          
+          ctx.font = `${style.font} ${metrics.fontSize}px Montserrat, sans-serif`;
+          
+          // Staggered alignment: Line 0 slightly left, Line 1 center, Line 2 slightly right
+          let startX = anchorX - (metrics.width / 2);
+          if (line.lineIndex === 0) startX -= baseFontSize * 0.4;
+          if (line.lineIndex === 2) startX += baseFontSize * 0.4;
+
+          let currentX = startX;
+          const currentY = startY + (metrics.height / 2);
+
+          line.words.forEach((word, wIdx) => {
+            const wIndex = globalWordIndex++;
+            const isActive = wIndex === activeWordIndex;
+            
+            // Only draw if it's past or active. Video shows words appearing one by one.
+            if (wIndex > activeWordIndex) {
+              currentX += metrics.wordWidths[wIdx];
+              return; 
+            }
+
+            ctx.save();
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'middle';
+
+            let wordScale = 1;
+            if (isActive) {
+              const wordDuration = duration / totalWords;
+              const wordElapsed = elapsed - (wIndex * wordDuration);
+              const t = Math.min(wordElapsed / 0.15, 1);
+              const c1 = 1.70158;
+              const c3 = c1 + 1;
+              wordScale = 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+              wordScale = Math.max(1, Math.min(wordScale, 1.2));
+            }
+
+            ctx.translate(currentX + (metrics.wordWidths[wIdx] / 2), currentY);
+            ctx.scale(wordScale, wordScale);
+            ctx.translate(-(currentX + (metrics.wordWidths[wIdx] / 2)), -currentY);
+
+            const textToDraw = word.toUpperCase();
+
+            let textColor = style.defaultColor;
+
+            // Draw 3D Extrusion (Shadow)
+            const shadowDepth = style.shadowDepth * scaleFactor;
+            ctx.fillStyle = style.shadow;
+            for (let i = shadowDepth; i > 0; i -= 1) {
+              ctx.fillText(textToDraw, currentX + i, currentY + i);
+              ctx.lineWidth = style.strokeWidth * scaleFactor;
+              ctx.strokeStyle = style.shadow;
+              ctx.strokeText(textToDraw, currentX + i, currentY + i);
+            }
+
+            // Draw Stroke
+            ctx.lineWidth = style.strokeWidth * scaleFactor;
+            ctx.strokeStyle = style.stroke;
+            ctx.strokeText(textToDraw, currentX, currentY);
+
+            // Draw Main Text
+            ctx.fillStyle = textColor;
+            ctx.fillText(textToDraw, currentX, currentY);
+
+            ctx.restore();
+            currentX += metrics.wordWidths[wIdx];
+          });
+
+          startY += metrics.height;
+        });
+      } else if (currentStyle === CaptionStyle.TRENDING && activeCaption.text) {
         const elapsed = renderTime - activeCaption.startTime;
         const duration = activeCaption.endTime - activeCaption.startTime;
         const progress = Math.min(elapsed / duration, 1);
@@ -540,6 +695,211 @@ const App: React.FC = () => {
 
           currentX += finalWordWidths[index];
         });
+      } else if ((currentStyle === CaptionStyle.NEON_IMPACT || currentStyle === CaptionStyle.VIRAL_CREATOR) && activeCaption.text) {
+        const isNeon = currentStyle === CaptionStyle.NEON_IMPACT;
+        const elapsed = renderTime - activeCaption.startTime;
+        
+        const words = activeCaption.text.trim().split(/\s+/);
+        let secondary = "";
+        let primary = "";
+        let accent = "";
+        
+        if (words.length === 1) {
+          primary = words[0];
+        } else if (words.length === 2) {
+          secondary = words[0];
+          primary = words[1];
+        } else {
+          secondary = words[0];
+          primary = words[1];
+          accent = words.slice(2).join(" ");
+        }
+
+        const primaryFontSize = (isNeon ? 90 : 100) * scaleFactor;
+        const secondaryFontSize = (isNeon ? 28 : 32) * scaleFactor;
+        const accentFontSize = (isNeon ? 26 : 26) * scaleFactor;
+
+        ctx.font = `900 ${primaryFontSize}px 'Anton', sans-serif`;
+        const primaryWidth = ctx.measureText(primary.toUpperCase()).width;
+        
+        ctx.font = `600 ${isNeon ? 'italic ' : ''}${secondaryFontSize}px 'Montserrat', sans-serif`;
+        const secondaryWidth = ctx.measureText(secondary).width;
+
+        ctx.font = `700 ${accentFontSize}px '${isNeon ? 'Montserrat' : 'Poppins'}', sans-serif`;
+        const accentChars = Array.from(accent.toUpperCase());
+        const rawAccentWidth = accentChars.reduce((acc, c) => acc + ctx.measureText(c).width, 0);
+        const accentLetterSpacing = 2 * scaleFactor;
+        const accentWidth = rawAccentWidth + (accentChars.length > 0 ? (accentChars.length - 1) * accentLetterSpacing : 0);
+
+        const maxWidth = canvas.width * 0.80;
+        let fitScale = 1.0;
+        const maxTextWidth = Math.max(primaryWidth, secondaryWidth, accentWidth + (48 * scaleFactor)); 
+        if (maxTextWidth > maxWidth) {
+            fitScale = maxWidth / maxTextWidth;
+        }
+
+        const finalPrimSize = primaryFontSize * fitScale;
+        const finalSecSize = secondaryFontSize * fitScale;
+        const finalAccSize = accentFontSize * fitScale;
+
+        const primHeight = finalPrimSize * 0.85; // Anton is very tall, tighten height
+        const secHeight = secondary ? finalSecSize * 0.9 : 0;
+        
+        const padX = (isNeon ? 20 : 20) * scaleFactor * fitScale;
+        const padY = (isNeon ? 8 : 8) * scaleFactor * fitScale;
+        const accHeight = accent ? finalAccSize * 1.0 + (padY * 2) : 0;
+        
+        const gap = 4 * scaleFactor * fitScale; // Reduced gap between lines
+        const totalHeight = secHeight + (secondary ? gap : 0) + primHeight + (accent ? gap : 0) + accHeight;
+
+        let currentY = anchorY - (totalHeight / 2);
+
+        const secDelay = 0;
+        const primDelay = 0.25;
+        const accDelay = 0.50;
+        const animDuration = 0.45;
+
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        if (secondary) {
+            const secElapsed = Math.max(0, elapsed - secDelay);
+            const secT = Math.min(secElapsed / animDuration, 1);
+            
+            const yOffset = (1 - secT) * (-20 * scaleFactor);
+            const opacity = secT;
+
+            ctx.save();
+            ctx.globalAlpha = opacity;
+            ctx.translate(anchorX, currentY + (secHeight / 2) + yOffset);
+            
+            ctx.font = `600 ${isNeon ? 'italic ' : ''}${finalSecSize}px 'Montserrat', sans-serif`;
+            ctx.fillStyle = isNeon ? "#FFD84D" : "#FFFFFF";
+            ctx.shadowColor = "rgba(0,0,0,0.6)";
+            ctx.shadowBlur = 6 * scaleFactor * fitScale;
+            ctx.shadowOffsetY = 3 * scaleFactor * fitScale;
+            
+            const visualOffsetY = finalSecSize * 0.05;
+            ctx.fillText(secondary, 0, visualOffsetY);
+            ctx.restore();
+
+            currentY += secHeight + gap;
+        }
+
+        if (primary) {
+            const primElapsed = Math.max(0, elapsed - primDelay);
+            const primT = Math.min(primElapsed / animDuration, 1);
+            
+            let primScale = 0;
+            if (primT > 0) {
+                const c1 = 1.70158;
+                const c3 = c1 + 1;
+                const t = primT;
+                primScale = 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+                primScale = Math.max(0, primScale);
+            }
+
+            ctx.save();
+            if (primT > 0) {
+                ctx.translate(anchorX, currentY + (primHeight / 2));
+                ctx.scale(primScale, primScale);
+                
+                ctx.font = `900 ${finalPrimSize}px 'Anton', sans-serif`;
+                const textToDraw = primary.toUpperCase();
+                const textW = ctx.measureText(textToDraw).width;
+                const visualOffsetY = finalPrimSize * 0.08; // Push down slightly to center visually
+
+                if (isNeon) {
+                    // 1. Draw Glow (shadow on fill)
+                    ctx.shadowColor = "#FF00C8";
+                    ctx.shadowBlur = 25 * scaleFactor * fitScale;
+                    ctx.fillStyle = "#FF00C8";
+                    ctx.fillText(textToDraw, 0, visualOffsetY);
+
+                    // 2. Draw thick stroke (no shadow)
+                    ctx.shadowBlur = 0;
+                    ctx.lineWidth = 10 * scaleFactor * fitScale;
+                    ctx.strokeStyle = "#000000";
+                    ctx.strokeText(textToDraw, 0, visualOffsetY);
+
+                    // 3. Draw gradient fill
+                    const gradient = ctx.createLinearGradient(-textW/2, 0, textW/2, 0);
+                    gradient.addColorStop(0, "#FF00C8");
+                    gradient.addColorStop(1, "#00E5FF");
+                    ctx.fillStyle = gradient;
+                    ctx.fillText(textToDraw, 0, visualOffsetY);
+                } else {
+                    // 1. Draw shadow and stroke
+                    ctx.shadowColor = "rgba(0,0,0,0.6)";
+                    ctx.shadowBlur = 15 * scaleFactor * fitScale;
+                    ctx.shadowOffsetY = 8 * scaleFactor * fitScale;
+
+                    ctx.lineWidth = 12 * scaleFactor * fitScale;
+                    ctx.strokeStyle = "#000000";
+                    ctx.strokeText(textToDraw, 0, visualOffsetY);
+
+                    // 2. Draw fill (no shadow to keep it clean)
+                    ctx.shadowBlur = 0;
+                    ctx.shadowOffsetY = 0;
+                    ctx.fillStyle = "#FFD400";
+                    ctx.fillText(textToDraw, 0, visualOffsetY);
+                }
+            }
+            ctx.restore();
+
+            currentY += primHeight + gap;
+        }
+
+        if (accent) {
+            const accElapsed = Math.max(0, elapsed - accDelay);
+            const accT = Math.min(accElapsed / animDuration, 1);
+            
+            let accScale = 0;
+            if (accT > 0) {
+                const c1 = 1.70158;
+                const c3 = c1 + 1;
+                const t = accT;
+                accScale = 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+                accScale = Math.max(0, accScale);
+            }
+
+            ctx.save();
+            if (accT > 0) {
+                ctx.translate(anchorX, currentY + (accHeight / 2));
+                ctx.scale(accScale, accScale);
+                
+                ctx.font = `700 ${finalAccSize}px '${isNeon ? 'Montserrat' : 'Poppins'}', sans-serif`;
+                const textToDraw = accent.toUpperCase();
+                
+                const letterSpacing = 2 * scaleFactor * fitScale;
+                const chars = Array.from(textToDraw);
+                let totalTextW = 0;
+                const charWidths = chars.map(c => {
+                    const w = ctx.measureText(c).width;
+                    totalTextW += w + letterSpacing;
+                    return w;
+                });
+                totalTextW -= letterSpacing; 
+                
+                const bgWidth = totalTextW + (padX * 2);
+                const bgHeight = finalAccSize * 1.0 + (padY * 2);
+                const radius = (isNeon ? 12 : 10) * scaleFactor * fitScale;
+
+                ctx.fillStyle = isNeon ? "#000000" : "#FF2B2B";
+                ctx.beginPath();
+                ctx.roundRect(-bgWidth/2, -bgHeight/2, bgWidth, bgHeight, radius);
+                ctx.fill();
+
+                ctx.fillStyle = "#FFFFFF";
+                let charX = -totalTextW / 2;
+                const visualOffsetY = finalAccSize * 0.08;
+                chars.forEach((c, i) => {
+                    ctx.fillText(c, charX + charWidths[i]/2, visualOffsetY);
+                    charX += charWidths[i] + letterSpacing;
+                });
+            }
+            ctx.restore();
+        }
       } else {
         const fontSize = style.fontSize * scaleFactor;
         const spaceWidth = fontSize * 0.3;
@@ -687,13 +1047,6 @@ const App: React.FC = () => {
     <div className="min-h-screen flex flex-col bg-[#121212] text-white font-sans overflow-hidden">
       
       {/* MODALS */}
-      {isThumbnailEditorOpen && videoSrc && (
-          <ThumbnailEditor 
-            videoSrc={videoSrc}
-            captions={captions}
-            onClose={() => setIsThumbnailEditorOpen(false)}
-          />
-      )}
       
       {isSeoModalOpen && (
           <SeoGenerator 
@@ -742,16 +1095,9 @@ const App: React.FC = () => {
           </div>
           <div className="flex bg-gray-900 p-1 rounded-xl border border-gray-800 ml-4">
             <button 
-              onClick={() => setAppMode('VIDEO')}
-              className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-2 ${appMode === 'VIDEO' ? 'bg-blue-600 text-white shadow-lg' : 'text-gray-500 hover:text-gray-300'}`}
+              className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-2 bg-blue-600 text-white shadow-lg`}
             >
               <Video size={14} /> Video
-            </button>
-            <button 
-              onClick={() => setAppMode('IMAGE')}
-              className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-2 ${appMode === 'IMAGE' ? 'bg-purple-600 text-white shadow-lg' : 'text-gray-500 hover:text-gray-300'}`}
-            >
-              <ImageIcon size={14} /> Image
             </button>
           </div>
           <button 
@@ -765,12 +1111,6 @@ const App: React.FC = () => {
         <div className="flex items-center gap-3">
           {status === 'READY' && (
             <>
-              <button 
-                onClick={() => setIsThumbnailEditorOpen(true)}
-                className="flex items-center gap-2 bg-gray-800 text-white hover:bg-gray-700 px-4 py-2.5 rounded-full font-bold transition-all text-xs border border-gray-700"
-              >
-                <ImageIcon size={16} /> <span className="hidden sm:inline">Thumbnail</span>
-              </button>
               <button 
                 onClick={() => setIsSeoModalOpen(true)}
                 className="flex items-center gap-2 bg-gray-800 text-white hover:bg-gray-700 px-4 py-2.5 rounded-full font-bold transition-all text-xs border border-gray-700"
@@ -812,17 +1152,14 @@ const App: React.FC = () => {
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {[
-                { id: 'CAPTIONS', title: 'Viral Captions', desc: 'Auto-transcribe & style with viral presets.', icon: <Type size={32} />, color: 'from-blue-500 to-cyan-400', mode: 'VIDEO' },
-                { id: 'THUMBNAIL', title: 'Thumbnail Magic', desc: 'AI-powered high-CTR thumbnail designer.', icon: <ImageIcon size={32} />, color: 'from-purple-600 to-pink-500', mode: 'VIDEO' },
-                { id: 'SEO', title: 'SEO Metadata', desc: 'Generate viral titles, tags & descriptions.', icon: <Globe size={32} />, color: 'from-emerald-500 to-teal-400', mode: 'VIDEO' },
-                { id: 'PUBLISH', title: 'Social Publisher', desc: 'Directly post to IG, TikTok & YouTube.', icon: <Share2 size={32} />, color: 'from-orange-500 to-yellow-400', mode: 'VIDEO' },
-                { id: 'IMAGE_STYLING', title: 'Image Stylist', desc: 'Transform photos with trending AI templates.', icon: <Camera size={32} />, color: 'from-pink-500 to-rose-400', mode: 'IMAGE' },
-                { id: 'AUTOMATION', title: 'AI Automation', desc: 'Smart DM & comment auto-replies.', icon: <Zap size={32} />, color: 'from-indigo-500 to-blue-600', mode: 'VIDEO' }
+                { id: 'CAPTIONS', title: 'Viral Captions', desc: 'Auto-transcribe & style with viral presets.', icon: <Type size={32} />, color: 'from-blue-500 to-cyan-400' },
+                { id: 'SEO', title: 'SEO Metadata', desc: 'Generate viral titles, tags & descriptions.', icon: <Globe size={32} />, color: 'from-emerald-500 to-teal-400' },
+                { id: 'PUBLISH', title: 'Social Publisher', desc: 'Directly post to IG, TikTok & YouTube.', icon: <Share2 size={32} />, color: 'from-orange-500 to-yellow-400' },
+                { id: 'AUTOMATION', title: 'AI Automation', desc: 'Smart DM & comment auto-replies.', icon: <Zap size={32} />, color: 'from-indigo-500 to-blue-600' }
               ].map((f) => (
                 <button
                   key={f.id}
                   onClick={() => {
-                    setAppMode(f.mode as any);
                     setActiveFeature(f.id);
                   }}
                   className="group relative p-8 rounded-[32px] bg-[#121212] border border-gray-800 hover:border-gray-600 transition-all text-left overflow-hidden active:scale-95"
@@ -841,8 +1178,6 @@ const App: React.FC = () => {
             </div>
           </div>
         </main>
-      ) : appMode === 'IMAGE' ? (
-        <ImageTemplateEditor />
       ) : (
         <main className="flex-1 flex flex-col lg:flex-row overflow-hidden relative">
         {/* Main Preview Area */}

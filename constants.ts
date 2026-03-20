@@ -3,52 +3,6 @@ import { CaptionStyle, StyleConfig } from './types';
 export const MAX_VIDEO_DURATION_SEC = 300; // 5 minutes
 // Changed to gemini-flash-latest for better stability with large payloads
 export const GEMINI_MODEL = "gemini-flash-latest";
-export const GEMINI_IMAGE_MODEL = "gemini-2.5-flash-image";
-
-export const IMAGE_EDIT_TEMPLATES = [
-  {
-    id: 'cinematic',
-    name: 'Cinematic Portrait',
-    description: 'Dramatic lighting and cinematic depth of field.',
-    prompt: 'Transform this image into a cinematic portrait. Apply dramatic studio lighting with deep shadows and warm highlights. Add a subtle film grain and a shallow depth of field (bokeh) effect to the background. Enhance the colors to look like a high-end movie frame while keeping the person\'s face and identity exactly the same.',
-    previewUrl: 'https://picsum.photos/seed/cinematic/400/300'
-  },
-  {
-    id: 'professional',
-    name: 'AI Pro Headshot',
-    description: 'Clean, professional studio background and lighting.',
-    prompt: 'Edit this image to look like a professional corporate headshot. Change the background to a clean, neutral studio gray or soft blue gradient. Improve the lighting to be balanced and professional. Ensure the person\'s clothing looks neat and the overall image is sharp and high-quality. Do not change the person\'s facial features.',
-    previewUrl: 'https://picsum.photos/seed/business/400/300'
-  },
-  {
-    id: 'moody',
-    name: 'Moody Dark Aesthetic',
-    description: 'Dark, moody tones with high contrast.',
-    prompt: 'Apply a moody, dark aesthetic to this image. Lower the overall exposure, increase contrast, and use a cool color palette (blues and teals). Add some atmospheric fog or smoke in the background. Keep the subject well-defined but integrated into the dark, mysterious mood. Identity must remain unchanged.',
-    previewUrl: 'https://picsum.photos/seed/moody/400/300'
-  },
-  {
-    id: 'studio',
-    name: 'Soft Studio Light',
-    description: 'Bright, soft, and flattering studio lighting.',
-    prompt: 'Enhance this image with soft, flattering studio lighting. Remove harsh shadows and even out the skin tones. The background should be bright and clean. The overall look should be high-end, clean, and professional, like a beauty or fashion magazine shoot. Preserve all facial details perfectly.',
-    previewUrl: 'https://picsum.photos/seed/studio/400/300'
-  },
-  {
-    id: 'instagram',
-    name: 'Insta-Viral Edit',
-    description: 'Trendy, vibrant, and high-energy social media look.',
-    prompt: 'Give this image a trendy, vibrant Instagram-style edit. Boost the saturation and vibrance. Apply a popular teal and orange color grade. Make the image pop with sharpness and clarity. The background should look like a trendy urban or lifestyle setting. Keep the person\'s face and identity 100% authentic.',
-    previewUrl: 'https://picsum.photos/seed/instagram/400/300'
-  },
-  {
-    id: 'fashion',
-    name: '4K Fashion Shoot',
-    description: 'High-fashion look with editorial styling.',
-    prompt: 'Transform this into a 4K high-fashion editorial photo. Apply sophisticated color grading used in luxury fashion magazines. Enhance the textures and details. The background should be an elegant, high-end location. The lighting should be artistic and intentional. Maintain the subject\'s identity without any changes to their face.',
-    previewUrl: 'https://picsum.photos/seed/fashion/400/300'
-  }
-];
 
 export const SYSTEM_INSTRUCTION = `
 You are an expert subtitle generator for viral short-form videos (Reels, TikTok, YouTube Shorts).
@@ -969,7 +923,52 @@ export const STYLES_CONFIG: Record<CaptionStyle, StyleConfig> = {
     uppercase: true,
     displayMode: "BLOCK"
   },
+  [CaptionStyle.NEON_IMPACT]: {
+    name: "Neon Impact",
+    category: "TRENDING",
+    fontFamily: "'Anton', sans-serif",
+    fontSize: 140,
+    fontWeight: 900,
+    textColor: "#FFFFFF",
+    gradientColors: ["#FF00C8", "#00E5FF"],
+    shadowColor: "#FF00C8",
+    shadowBlur: 20,
+    animation: "POP",
+    uppercase: true,
+    displayMode: "BLOCK"
+  },
+  [CaptionStyle.VIRAL_CREATOR]: {
+    name: "Viral Creator",
+    category: "TRENDING",
+    fontFamily: "'Anton', sans-serif",
+    fontSize: 160,
+    fontWeight: 900,
+    textColor: "#FFD400",
+    strokeColor: "#000000",
+    strokeWidth: 6,
+    shadowColor: "rgba(0,0,0,0.6)",
+    shadowBlur: 10,
+    animation: "POP",
+    uppercase: true,
+    displayMode: "BLOCK"
+  },
 
+  [CaptionStyle.INSTAGRAM_TEMPLATE]: {
+    name: "Instagram Template",
+    category: "TRENDING",
+    fontFamily: "'Montserrat', sans-serif",
+    fontSize: 100,
+    fontWeight: 900,
+    textColor: "#FFFFFF",
+    strokeColor: "#FFFFFF",
+    strokeWidth: 4,
+    shadowColor: "#000080",
+    shadowBlur: 0,
+    shadowOffsetY: 8,
+    animation: "POP",
+    uppercase: false,
+    displayMode: "BLOCK"
+  },
   [CaptionStyle.CUSTOM]: {
     name: "Custom Style",
     category: "CUSTOM",

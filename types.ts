@@ -85,13 +85,16 @@ export enum CaptionStyle {
   KINETIC_TILT = 'KINETIC_TILT',
   KINETIC_ZOOMER = 'KINETIC_ZOOMER',
   TRENDING = 'TRENDING',
+  NEON_IMPACT = 'NEON_IMPACT',
+  VIRAL_CREATOR = 'VIRAL_CREATOR',
+  INSTAGRAM_TEMPLATE = 'INSTAGRAM_TEMPLATE',
 
   CUSTOM = 'CUSTOM'
 }
 
 export type AnimationType = 'NONE' | 'POP' | 'SCALE_UP' | 'KARAOKE' | 'TYPEWRITER';
 export type DisplayMode = 'BLOCK' | 'WORD';
-export type StyleCategory = 'BOLD' | 'NEON' | 'MINIMAL' | 'ART' | 'GLOW' | 'HIGHLIGHT' | 'VIRAL' | 'KINETIC' | 'TRENDING' | 'CUSTOM';
+export type StyleCategory = 'BOLD' | 'NEON' | 'MINIMAL' | 'ART' | 'GLOW' | 'HIGHLIGHT' | 'VIRAL' | 'KINETIC' | 'TRENDING' | 'INSTAGRAM' | 'CUSTOM';
 
 export interface StyleConfig {
   name: string;
@@ -130,91 +133,8 @@ export interface ProcessingStats {
 
 export type ProcessingStatus = 'IDLE' | 'UPLOADING' | 'TRANSCRIBING' | 'READY' | 'EXPORTING';
 
-// --- THUMBNAIL TYPES ---
-export interface ThumbnailTemplate {
-  id: string;
-  name: string;
-  textColor: string;
-  fontFamily: string;
-  strokeColor?: string;
-  strokeWidth?: number;
-  backgroundColor?: string;
-  shadowColor?: string;
-  shadowBlur?: number;
-  filter?: string; // e.g., 'contrast(1.2) brightness(1.1)'
-  position: 'TOP' | 'CENTER' | 'BOTTOM';
-}
-
-export type GraphicElement = 'ARROW' | 'CIRCLE' | 'WARNING_TAPE' | 'GLOW';
-
-export interface ThumbnailConcept {
-  hook: string;
-  category: 'SHOCK' | 'STORY' | 'NEGATIVE' | 'BENEFIT' | 'URGENCY';
-  colorVibe: string;
-  explanation: string;
-  suggestedElements?: GraphicElement[];
-  faceFocus?: 'ZOOM' | 'NORMAL';
-  recreationGuide?: {
-    role: string;
-    objective: string;
-    overall_style: string;
-    composition: {
-      subject_placement: string;
-      text_placement: string;
-      object_placement: string;
-    };
-    elements: {
-      subject_avatar: {
-        instruction: string;
-        facial_expression: string;
-        pose: string;
-        clothing: string;
-      };
-      background: {
-        base_color: string;
-        textures: string;
-        festive_details: string;
-      };
-      lighting_and_effects: {
-        backlight: string;
-        depth_of_field: string;
-        particles: string;
-      };
-      typography: {
-        main_text: {
-          content: string;
-          style: string;
-          position: string;
-        };
-        badges: {
-          type: string;
-          position: string;
-          text: string;
-          colors: string;
-        }[];
-      };
-      floating_tech_gadgets: string[];
-    };
-    midjourney_or_ai_prompt_to_copy: string;
-    status_message: string;
-  };
-}
-
-export interface ThumbnailVariant {
-  id: string;
-  concept: ThumbnailConcept;
-  frameTime: number;
-  frameImage?: string; // DataURL
-  templateId: string;
-  ctrScore: number;
-}
-
 export interface ViralHookResponse {
   hooks: string[];
-}
-
-export interface ThumbnailConceptsResponse {
-    concepts: ThumbnailConcept[];
 }
 
 // --- SEO TYPES ---
@@ -294,14 +214,6 @@ export interface InstagramAutomationConfig {
 }
 
 // --- AUTOMATION SIMULATION TYPES ---
-export interface ImageEditTemplate {
-  id: string;
-  name: string;
-  description: string;
-  prompt: string;
-  previewUrl: string;
-}
-
 export type LogStatus = 'RECEIVED' | 'PROCESSING' | 'SENT' | 'SKIPPED' | 'ERROR';
 export type LogType = 'COMMENT' | 'STORY_REPLY' | 'WELCOME' | 'SYSTEM' | 'HEALTH';
 
